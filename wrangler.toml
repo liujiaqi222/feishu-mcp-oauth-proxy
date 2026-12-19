@@ -1,0 +1,69 @@
+name = "feishu-mcp-oauth-proxy"
+main = "src/index.ts"
+compatibility_date = "2025-04-01"
+
+# Observability logs (secrets & tokens are strictly redacted in src/logger.ts)
+[observability]
+enabled = true
+
+# Workers KV namespace for persisting OAuth authorization codes, sessions,
+# dynamically registered clients, and Feishu tokens.
+# Run `npx wrangler kv namespace create OAUTH_KV` and replace the id below.
+[[kv_namespaces]]
+binding = "OAUTH_KV"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+# preview_id = "REPLACE_WITH_YOUR_PREVIEW_KV_NAMESPACE_ID"
+
+[vars]
+# Upstream Feishu Remote MCP endpoint
+FEISHU_MCP_UPSTREAM_URL = "https://mcp.feishu.cn/mcp"
+
+# Feishu OAuth endpoints (switch to accounts.larksuite.com / open.larksuite.com for international Lark)
+FEISHU_AUTHORIZE_URL = "https://accounts.feishu.cn/open-apis/authen/v1/authorize"
+FEISHU_TOKEN_URL = "https://open.feishu.cn/open-apis/authen/v2/oauth/token"
+FEISHU_TAT_URL = "https://open.feishu.cn/open-apis/auth/v3/tenant_access_token/internal"
+
+# Auth mode for upstream MCP header injection:
+# - "uat" (default): injects X-Lark-MCP-UAT using per-user OAuth token
+# - "tat": injects X-Lark-MCP-TAT using app tenant_access_token (debug mode; requires DEBUG_BEARER_TOKEN secret)
+FEISHU_AUTH_MODE = "uat"
+
+# Space-separated Feishu OAuth scopes requested during /authorize.
+# `offline_access` is automatically ensured so Feishu returns a refresh_token.
+# Ensure all listed scopes are enabled and published in Feishu Developer Console.
+FEISHU_SCOPES = "offline_access docx:document wiki:wiki drive:drive"
+
+# Comma-separated tool whitelist sent via X-Lark-MCP-Allowed-Tools.
+# IMPORTANT: Per Feishu Remote MCP docs, omitting X-Lark-MCP-Allowed-Tools exposes ZERO tools!
+# Customize this list to match the tools your workflow needs and your Feishu app scopes allow.
+FEISHU_ALLOWED_TOOLS = "search-doc,fetch-doc,create-doc,update-doc"
+
+# Optional explicit public base URL (e.g. "https://mcp.example.com").
+# When empty, derived automatically from the incoming request origin.
+PUBLIC_BASE_URL = ""
+
+# Recommended: comma-separated allowed redirect URIs for OAuth clients (supports path prefix `*`, e.g. https://gemini.google.com/*).
+# When configured, enforced for both static and dynamically registered clients.
+OAUTH_ALLOWED_REDIRECT_URIS = ""
+
+# RFC 7591 Dynamic Client Registration (POST /register).
+# Disabled by default for security when using pre-configured OAUTH_CLIENT_ID / OAUTH_CLIENT_SECRET (e.g. Gemini Custom Connector).
+# Set to "true" if your MCP client requires dynamic client registration (e.g. MCP Inspector, Cursor).
+ENABLE_DYNAMIC_REGISTRATION = "false"
+
+# Enforce PKCE (S256) on /authorize and /token (required by MCP OAuth 2.1).
+REQUIRE_PKCE = "true"
+
+# Token TTLs & proactive Feishu UAT refresh buffer (in seconds)
+PROXY_ACCESS_TOKEN_TTL_SECONDS = "3600"
+PROXY_REFRESH_TOKEN_TTL_SECONDS = "2592000"
+DYNAMIC_CLIENT_TTL_SECONDS = "2592000"
+FEISHU_REFRESH_BUFFER_SECONDS = "300"
+
+# Secrets (DO NOT put real values here — set with `wrangler secret put <NAME>`):
+# - FEISHU_APP_ID
+# - FEISHU_APP_SECRET
+# - OAUTH_CLIENT_ID
+# - OAUTH_CLIENT_SECRET
+# - TOKEN_ENCRYPTION_KEY (recommended: `openssl rand -base64 32` for AES-256-GCM KV encryption)
+# - DEBUG_BEARER_TOKEN   (required ONLY when FEISHU_AUTH_MODE="tat")

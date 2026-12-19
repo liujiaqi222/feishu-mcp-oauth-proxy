@@ -1,0 +1,16 @@
+# Copy this file to `.dev.vars` for local development with `npm run dev`.
+# Never commit `.dev.vars` to version control.
+
+FEISHU_APP_ID=cli_your_feishu_app_id
+FEISHU_APP_SECRET=your_feishu_app_secret
+
+# Pre-configured OAuth 2.0 client credentials (e.g. for Gemini Custom Connector)
+OAUTH_CLIENT_ID=gemini-feishu-mcp-client
+OAUTH_CLIENT_SECRET=replace-with-a-strong-random-client-secret
+
+# Optional: enables AES-256-GCM encryption for Feishu tokens persisted in KV
+# Generate with: openssl rand -base64 32
+TOKEN_ENCRYPTION_KEY=
+
+# Optional: static Bearer token accepted ONLY when FEISHU_AUTH_MODE="tat" for curl debugging
+DEBUG_BEARER_TOKEN=
